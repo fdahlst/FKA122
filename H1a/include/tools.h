@@ -359,3 +359,12 @@ double calculate_temperature(
 		double **velocities,
 		double mass,
 		int n_atoms);
+
+void calculate_gr(
+		double **positions,
+		int n_atoms,
+		double L,
+		double dr,
+		int n_bins,
+		int *hist);
+	

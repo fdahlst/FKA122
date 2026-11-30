@@ -355,54 +355,8 @@ double calculate_kinetic_energy(
 	for(int ix = 0; ix<n_atoms; ++ix)
 		for(int jx = 0; jx < 3; ++jx)
 			kinetic_energy += velocities[ix][jx]*velocities[ix][jx]*mass/2.0;
-	return kinetic_energy;
+	return kinetic_energy/(double)n_atoms;
 }
-/*
-void velocity_verlet_one_step_temp(
-		double **accelerations, 
-		double **positions, 
-		double **velocities,
-		double **forces,
-		double temperature,
-        double mass, 
-		double timestep,
-		int n_atoms,
-		int N,
-		double lattice_const,
-		double tau_t,
-		double T_eq)
-{
-
-    // Write to accelerations, positions and velocities vectors
-	for(int ix = 0; ix<n_atoms;++ix)
-		for(int jx = 0; jx<3; ++jx){
-			temperature = update_velocity_half(velocities, temperature,timestep,tau_t,T_eq,n_atoms);
-			positions[ix][jx] += velocities[ix][jx]*timestep;
-	}
-	get_forces_AL(forces,positions,N*lattice_const,n_atoms);
-	calculate_acceleration(accelerations, forces, mass,n_atoms);
-
-	for(int ix = 0; ix<n_atoms;++ix)
-		for(int jx = 0; jx < 3; ++jx)
-			velocities[ix][jx] += timestep*accelerations[ix][jx]/2;
-}
-*/
-/*
-double update_velocity_half(
-		double **velocities,
-		double temperature,
-		double dt,
-		double tau_t,
-		double T_eq,
-		int n_atoms
-		){
-	double alpha_T = 1. + dt*(T_eq-temperature)/(tau_t*temperature);
-	for(int ix = 0; ix < n_atoms; ++ix)
-		for(int jx = 0; jx < 3; ++jx)
-			velocities[ix][jx] = sqrt(alpha_T)*velocities[ix][jx];
-	temperature *= (1+alpha_T)/2.;
-	return temperature;
-}*/
 
 void scale_velocity(
 		double **velocities,
@@ -462,7 +416,7 @@ double calculate_temperature(
 		){
 	double e_k = calculate_kinetic_energy(velocities,mass,n_atoms);
 	double k_b = 8.617333*1e-5;
-	return (2.*e_k)/(3.*n_atoms*k_b);
+	return (2.*e_k)/(3.*k_b);
 }
 
 double calculate_pressure(
@@ -474,4 +428,30 @@ double calculate_pressure(
 	double volume = total_length*total_length*total_length;
 	double k_b = 8.617333*1e-5;
 	return (n_atoms*k_b*temperature + virial)/volume;
+}
+
+void calculate_gr(
+		double **positions,
+		int n_atoms,
+		double L,
+		double dr,
+		int n_bins,
+		int *hist
+		){
+	for(int ix = 0; ix < n_atoms; ++ix)
+		for(int jx = ix+1; jx < n_atoms; ++jx){
+			double dx = positions[ix][0]-positions[jx][0];	
+			double dy = positions[ix][1]-positions[jx][1];
+			double dz = positions[ix][2]-positions[jx][2];
+
+			dx -= L * round(dx / L);
+			dy -= L * round(dy / L);
+			dz -= L * round(dz / L);
+
+			double r2 = dx*dx+dy*dy+dz*dz;
+			int bin = (int)(sqrt(r2)/dr);
+
+			if(bin<n_bins)
+				hist[bin] += 2;
+		}
 }
