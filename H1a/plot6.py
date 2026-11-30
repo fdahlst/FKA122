@@ -9,7 +9,19 @@ plt.xlabel("r (Å)")
 plt.ylabel("g(r)")
 plt.xlim(0, r[-1])
 plt.ylim(bottom=0)
-plt.legend()
-plt.grid(alpha=0.3)
 plt.tight_layout()
 plt.savefig("plots/task6/plot.png")
+
+
+mask = r>3
+rm = r[mask][np.argmin(g_r[mask])]
+mask = r<rm
+print(f"rm:{rm}")
+
+integrand = g_r[mask]*4*np.pi*r[mask]**2
+I = np.trapezoid(integrand ,r[mask],1e-3)
+L = 4*4.238
+n = 256/(L**3)
+I*=n
+
+print(f"I: {I}")

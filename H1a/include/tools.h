@@ -367,4 +367,13 @@ void calculate_gr(
 		double dr,
 		int n_bins,
 		int *hist);
-	
+
+void calculate_sq(
+		double **positions,
+		int n_atoms,
+		double L,
+		int n_max,
+		double dq,
+		int n_qbins,
+		double *sq_sum,
+		int *sq_count);

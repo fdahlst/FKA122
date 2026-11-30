@@ -444,6 +444,7 @@ void calculate_gr(
 			double dy = positions[ix][1]-positions[jx][1];
 			double dz = positions[ix][2]-positions[jx][2];
 
+			//Periodic boundary conditions
 			dx -= L * round(dx / L);
 			dy -= L * round(dy / L);
 			dz -= L * round(dz / L);
@@ -454,4 +455,39 @@ void calculate_gr(
 			if(bin<n_bins)
 				hist[bin] += 2;
 		}
+}
+
+void calculate_sq(
+		double **positions,
+		int n_atoms,
+		double L,
+		int n_max,
+		double dq,
+		int n_qbins,
+		double *sq_sum,
+		int *sq_count
+		){
+	double two_pi_L = 2.0 * M_PI / L;
+
+	for(int nx = -n_max; nx <= n_max; ++nx)
+		for(int ny = -n_max; ny <= n_max; ++ny)
+			for(int nz = -n_max; nz <= n_max; ++nz){
+				if(nx == 0 && ny == 0 && nz == 0)
+					continue;
+
+				double q_vec[3] = {two_pi_L*nx, two_pi_L*ny, two_pi_L*nz};
+				int bin = (int)(vector_norm(q_vec, 3) / dq);
+				if(bin >= n_qbins)
+					continue;
+
+				double sum_cos = 0., sum_sin = 0.;
+				for(int i = 0; i < n_atoms; ++i){
+					double qr = dot_product(q_vec, positions[i], 3);
+					sum_cos += cos(qr);
+					sum_sin += sin(qr);
+				}
+
+				sq_sum[bin] += (sum_cos*sum_cos + sum_sin*sum_sin) / (double)n_atoms;
+				sq_count[bin] += 1;
+			}
 }

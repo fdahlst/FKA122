@@ -389,3 +389,108 @@ run6(
     return 0;
 
 }
+
+int
+run7(
+    int argc,
+    char *argv[]
+   )
+{
+	int N = 4;
+	int n_atoms = 4*N*N*N;
+	double lattice_const = 4.03;
+	double **positions = create_2D_array(n_atoms,3);
+	double **accelerations = create_2D_array(n_atoms,3);
+	double **velocities = create_2D_array(n_atoms,3);
+	double **forces = create_2D_array(n_atoms,3);
+	double mass_AL = 2.7963*1e-3;
+	double total_time = 20;
+	double dt = 1e-3;
+	double T_eq = 700.+ 273.15; 
+	double P_eq = 6.2415 * 1e-7; //1 bar
+	double tau_T = 1.;
+	double tau_P = 1.;
+	double displacement_const = 0.065;
+	int timesteps = total_time/dt;
+	double *temperatures = malloc(sizeof(double)*timesteps);
+	double *pressures = malloc(sizeof(double)*timesteps);
+	double kappa_T = 2.219;
+	double virial;
+	int eq_steps = 15000;
+	int n_max = 22;
+	double dq = 0.1;
+	double q_max = 8.5;
+	int n_qbins = (int)(q_max / dq);
+	double *sq_sum = malloc(n_qbins*sizeof(double));
+	int *sq_count = malloc(n_qbins*sizeof(int));
+	
+	for(int ix = 0; ix<n_qbins; ++ix){
+		sq_sum[ix] = 0.;
+		sq_count[ix] = 0;
+	}
+
+	const gsl_rng_type *T;
+	gsl_rng *r;
+	gsl_rng_env_setup();
+	T = gsl_rng_default;
+	r = gsl_rng_alloc(T);
+	gsl_rng_set(r, time(NULL)); 
+
+	//initial values
+	init_fcc(positions,N,lattice_const);
+	for(int ix = 0; ix<n_atoms; ++ix)
+		for(int jx = 0; jx < 3; ++jx){
+			positions[ix][jx] += lattice_const*displacement_const*(-1.0+2*gsl_rng_uniform(r));
+			velocities[ix][jx] = 0.;
+		}
+	get_forces_AL(forces,positions,N*lattice_const,n_atoms);
+	calculate_acceleration(accelerations,forces,mass_AL,n_atoms);
+	temperatures[0] = 1.;
+	virial = get_virial_AL(positions,N*lattice_const,n_atoms);
+	pressures[0] = P_eq*5*1e-4;
+
+	double T_target;
+	//run simulation
+	for(int ix = 1; ix < timesteps; ++ix){
+
+		T_target = (ix * dt < 5.0) ? 2000.0 : T_eq;
+
+		velocity_verlet_one_step(accelerations,positions,velocities,forces,mass_AL,dt,n_atoms,N,lattice_const);
+		temperatures[ix] = calculate_temperature(velocities,mass_AL,n_atoms);
+		virial = get_virial_AL(positions, N*lattice_const,n_atoms);
+		pressures[ix] = calculate_pressure(temperatures[ix],virial,N*lattice_const,n_atoms);
+
+		scale_velocity(velocities, temperatures[ix],T_target,tau_T,dt,n_atoms);
+		scale_pressure(positions,dt,tau_P,P_eq,n_atoms,pressures[ix],kappa_T,&lattice_const);
+
+		if(ix>eq_steps){
+			double L = N*lattice_const;
+			calculate_sq(positions, n_atoms, L, n_max, dq, n_qbins, sq_sum, sq_count);
+
+		}
+		if(ix%1000 ==0)
+			printf("%i/%i\n",ix, timesteps);
+	}
+
+	FILE *fp = fopen("data/task7/sq.csv", "w");
+	for (int bin = 0; bin < n_qbins; ++bin) {
+		if (sq_count[bin] > 0) {
+			double q_k = (bin + 0.5) * dq;
+			double S_q = sq_sum[bin] / (double)sq_count[bin];
+			fprintf(fp, "%g,%g\n", q_k, S_q);
+		}
+	}
+	fclose(fp);
+
+	free(sq_sum);
+	free(sq_count);
+	destroy_2D_array(forces);
+	destroy_2D_array(positions);
+	destroy_2D_array(accelerations);
+	destroy_2D_array(velocities);
+	free(pressures);
+	free(temperatures);
+	gsl_rng_free(r);
+    return 0;
+
+}
