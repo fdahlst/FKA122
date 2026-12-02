@@ -7,44 +7,9 @@
 #define PI 3.141592653589
 
 
-result_t_mc MC_with_importance_sampling(int N, gsl_rng *k)
-{
-    result_t_mc result;
-    result.integral = 0.0; // Write the integral here
-    result.error = 0.0;// Write the error here
-    double sum_g = 0; //sum of g(x)=f(x)/p(x)
-    double sum_gg = 0; //sum of g(x)*g(x)
 
 
 
-    FILE *file = fopen("samples.dat", "w");
-
-    for (unsigned int i = 0; i<N; i++){
-
-        double u = gsl_rng_uniform(k); //u is a random number between 0 and 1
-        double x = acos(1.0 - 2.0 * u) / PI; //x is the inverse
-        double f = x * (1.0 - x);
-        double p = (PI/2.0) * sin(PI * x); //p is normalized with pi/2
-        double g = f/p;
-
-        fprintf(file, "%f\n", x);
-
-        sum_g += g;
-        sum_gg += g * g;
-        
-        
-    }
-
-    result.integral = sum_g / N;  
-    double var = sum_gg /N - (sum_g/N)* (sum_g/N); //variance of g(x)
-    result.error = sqrt(var/N); //error
-
-    fclose(file);
-
-    
-
-    return result;
-}
 
 
 
@@ -76,37 +41,46 @@ result_t_mc MC_without_importance_sampling(int N, gsl_rng *k)
 }
 
 
+double calculate_energy(
+		int ***lattice,
+		int N
+		){
+	int count = 0;
+	for(int ix = 0; ix<N+1; ++ix)
+		for(int jx = 0; jx<N+1; ++jx)
+			for(int zx = 0; zx <N+1;++zx)
+				if(lattice[ix][iy][iz]==0)
+					++count;
+	double P = 2.*(double)count/(double)N - 1.;
+	double N_cucu = 2*(1-P*P)*N;
+	
+	
 
 
-
-double weight(
-              double *x)
-{
-    return exp(-(x[0]*x[0] + x[1]*x[1] + x[2]*x[2]));
-
-    //return 0;
 }
 
-
-double function(
-                double *x)
+ void metropolis_one_step(
+		 int ***lattice1,
+		 int ***lattice2,
+		 int N,
+         gsl_rng *k)
 {
-    return x[0]*x[0] + x[0]*x[0]*x[1]*x[1] + x[0]*x[0]*x[1]*x[1]*x[2]*x[2];
+	//Randomize two atoms to switch
+	{
+		int x, y, z;
+		do{
+			x = gsl_rng_uniform_int(k,N+1); 
+			y = gsl_rng_uniform_int(k,N+1); 
+			z = gsl_rng_uniform_int(k,N+1);
 
-    //return 0;
-}
-
-
-
- result_t MCMC_step_displace_all(
-                                 double *x,
-                                 double delta,
-                                 gsl_rng *k)
-{
-    result_t result; 
-    result.weight = 0.0;
-    result.function_value = 0.0;
-    result.accepted = 0;
+			if(lattice1[x][y][z] != lattice2[x][y][z]){
+				int temp = lattice1[x][y][z];
+				lattice1[x][y][z] = lattice2[x][y][z];
+				lattice2[x][y][z] = temp;
+			}
+		}
+		while(lattice1[x][y][z]==lattice2[x][y][z]);
+	}
 
     double old_x[3] = {x[0],x[1],x[2]};  //save the old x
     double w_old = weight(x); //old weight
