@@ -1,3 +1,8 @@
+#ifndef ATTEMPT_H
+#define ATTEMPT_H
+
+#include <gsl/gsl_rng.h>
+
 typedef struct {
     double position;
     double velocity; 
@@ -13,3 +18,5 @@ result_t BD3(
 		double mass, 
 		double T, 
 		gsl_rng *k);
+
+#endif

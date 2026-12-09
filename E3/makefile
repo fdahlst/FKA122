@@ -15,10 +15,10 @@ CFLAGS_OPT = \
 
 CFLAGS += $(CFLAGS_OPT)
 
-TARGET = anharmonic
+TARGET = E3
 
-OBJ = obj/fput_helper.o obj/tools.o obj/attempt.o
-MAIN = obj/anharmonic.o
+OBJ = obj/attempt.o 
+MAIN = obj/main.o
 
 .PHONY: all clean
 
