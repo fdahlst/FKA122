@@ -4,9 +4,9 @@ import matplotlib.pyplot as plt
 r, g_r = np.loadtxt("data/task6/gr.csv", delimiter=",", unpack=True)
 
 plt.plot(r, g_r, linewidth=1.5, label="g(r)")
-
-plt.xlabel("r (Å)")
-plt.ylabel("g(r)")
+size = 15
+plt.xlabel("r (Å)", fontsize=size)
+plt.ylabel("g(r)",fontsize=size)
 plt.xlim(0, r[-1])
 plt.ylim(bottom=0)
 plt.tight_layout()

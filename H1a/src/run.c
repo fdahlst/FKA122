@@ -146,7 +146,7 @@ run3(
 	double **velocities = create_2D_array(n_atoms,3);
 	double **forces = create_2D_array(n_atoms,3);
 	double mass_AL = 2.7963*1e-3;
-	double total_time = 20;
+	double total_time = 30;
 	double dt = 1e-3;
 	double T_eq = 700.+ 273.15; 
 	double P_eq = 6.2415 * 1e-7; //1 bar
@@ -160,7 +160,7 @@ run3(
 	double virial;
 	double *kinetic_energies = malloc(sizeof(double)*timesteps);
 	double *potential_energies = malloc(sizeof(double)*timesteps);
-	
+	double *lattice_constants = malloc(sizeof(double)*timesteps);	
 	const gsl_rng_type *T;
 	gsl_rng *r;
 	gsl_rng_env_setup();
@@ -193,11 +193,11 @@ run3(
 			positions[100][0], positions[100][1],positions[100][2],
 			positions[n_atoms-1][0], positions[n_atoms-1][1],positions[n_atoms-1][2]);
 
-	double T_target;
+	double T_target = T_eq;
 	//run simulation
 	for(int ix = 1; ix < timesteps; ++ix){
 
-		T_target = (ix * dt < 5.0) ? 2000.0 : T_eq;
+		T_target = (ix * dt < 10.0) ? 2000.0 : T_eq;
 
 		velocity_verlet_one_step(accelerations,positions,velocities,forces,mass_AL,dt,n_atoms,N,lattice_const);
 		temperatures[ix] = calculate_temperature(velocities,mass_AL,n_atoms);
@@ -206,9 +206,11 @@ run3(
 
 		kinetic_energies[ix] = calculate_kinetic_energy(velocities,mass_AL,n_atoms);
 		potential_energies[ix] = get_energy_AL(positions, N*lattice_const,n_atoms);
-		
-		scale_velocity(velocities, temperatures[ix],T_target,tau_T,dt,n_atoms);
-		scale_pressure(positions,dt,tau_P,P_eq,n_atoms,pressures[ix],kappa_T,&lattice_const);
+		lattice_constants[ix] = lattice_const;
+		if(ix*dt<20.0){
+			scale_velocity(velocities, temperatures[ix],T_target,tau_T,dt,n_atoms);
+			scale_pressure(positions,dt,tau_P,P_eq,n_atoms,pressures[ix],kappa_T,&lattice_const);
+		}
 		
 		//write particle positions
 		fprintf(fp, "%g, %g, %g, %g, %g, %g, %g, %g, %g \n",
@@ -258,6 +260,15 @@ run3(
 	}
 	fclose(fp);
 
+	fp = fopen("data/task4/lattice_constant.csv", "w");
+	for(int ix = 0; ix<timesteps; ++ix){
+		fprintf(fp,"%g",lattice_constants[ix]);
+		if(ix != timesteps-1)
+			fprintf(fp,",");
+	}
+	fclose(fp);
+
+
 
 
 	destroy_2D_array(forces);
@@ -266,6 +277,7 @@ run3(
 	destroy_2D_array(velocities);
 	free(pressures);
 	free(temperatures);
+	free(lattice_constants);
 	gsl_rng_free(r);
     return 0;
 
@@ -466,7 +478,6 @@ run7(
 		if(ix>eq_steps){
 			double L = N*lattice_const;
 			calculate_sq(positions, n_atoms, L, n_max, dq, n_qbins, sq_sum, sq_count);
-
 		}
 		if(ix%1000 ==0)
 			printf("%i/%i\n",ix, timesteps);

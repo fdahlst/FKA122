@@ -15,5 +15,5 @@ main(
     /* Do not add any code here      */
     /* Add it in run instead         */
     /*********************************/
-    return run7(argc, argv);
+    return run3(argc, argv);
 }
